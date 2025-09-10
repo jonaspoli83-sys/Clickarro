@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Automotivo Completo</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background: #f0f2f5;
+  }
+  h1, h2 {
+    color: #222;
+  }
+  input, select, button {
+    padding: 8px;
+    margin: 5px 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #historico {
+    margin-top: 20px;
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .sugestao {
+    cursor: pointer;
+    padding: 5px;
+    border-bottom: 1px solid #ccc;
+  }
+  .sugestao:hover {
+    background-color: #eee;
+  }
+  .resultado {
+    margin-top: 10px;
+    padding: 10px;
+    background: #dff0d8;
+    border-radius: 5px;
+  }
+  #oleoRecomendado {
+    font-weight: bold;
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Portal Automotivo Completo</h1>
+
+<h2>Consulta de Diagnóstico</h2>
+<input type="text" id="sintomaInput" placeholder="Digite um sintoma..." autocomplete="off">
+<div id="listaSugestoesSintoma"></div>
+<button onclick="consultarSintoma()">Consultar</button>
+<div id="resultadoConsulta" class="resultado"></div>
+
+<h2>Calculadora Álcool x Gasolina</h2>
+<input type="number" id="precoAlcool" placeholder="Preço do álcool (R$)">
+<input type="number" id="precoGasolina" placeholder="Preço da gasolina (R$)">
+<button onclick="calcularCombustivel()">Calcular</button>
+<div id="resultadoCombustivel" class="resultado"></div>
+
+<h2>Seleção de Carros</h2>
+<select id="montadoraSelect" onchange="atualizarModelos()">
+  <option value="">Selecione a montadora</option>
+</select>
+<select id="modeloSelect">
+  <option value="">Selecione o modelo</option>
+</select>
+<p id="oleoRecomendado"></p>
+
+<h2>Histórico de Sintomas</h2>
+<div id="historico"></div>
+
+<script>
+// --- Montadoras e modelos ---
+const montadoras = {
+  "Chevrolet": ["Onix","Prisma","Tracker","S10","Cruze","Spin","Cobalt","Montana","Camaro","Blazer"],
+  "Volkswagen": ["Gol","Voyage","Polo","Virtus","T-Cross","Nivus","Fox","Saveiro","Golf","Jetta"],
+  "Fiat": ["Uno","Mobi","Argo","Cronos","Strada","Toro","Palio","Idea","Fiorino","Doblò"],
+  "Ford": ["Ka","EcoSport","Ranger","Fusion","Fiesta","Focus","Edge","EcoSport Storm","Territory","Maverick"],
+  "Renault": ["Kwid","Sandero","Logan","Duster","Captur","Kangoo","Stepway","Master","Fluence","Megane"],
+  "Toyota": ["Corolla","Hilux","Yaris","Etios","SW4","RAV4","Etios Cross","Land Cruiser","Prius","C-HR"],
+  "Honda": ["Civic","City","Fit","HR-V","WR-V","CR-V","Accord","Fit Twist","Insight","Pilot"],
+  "Nissan": ["March","Versa","Kicks","Sentra","Frontier","Note","Livina","Murano","Leaf","GT-R"],
+  "Hyundai": ["HB20","Creta","Tucson","Santa Fe","i30","Azera","Veloster","Kona","Elantra","Palio"],
+  "Suzuki": ["Jimny","Vitara","Swift","S-Cross","Baleno","Ignis","Grand Vitara","Alto","Celerio","SX4"],
+  "Mitsubishi": ["L200","Outlander","Pajero","ASX","Eclipse Cross","Mirage","Lancer","Attrage","Xpander","Montero"]
+};
+
+// --- Óleos recomendados ---
+const oleos = {
+  "Chevrolet": {"Onix":"5W30 sintético","Prisma":"5W30 sintético","Tracker":"10W40 semi-sintético","S10":"15W40 mineral","Cruze":"5W30 sintético","Spin":"10W40 semi-sintético","Cobalt":"10W40 semi-sintético","Montana":"15W40 mineral","Camaro":"5W30 sintético","Blazer":"5W30 sintético"},
+  "Volkswagen": {"Gol":"5W40 semi-sintético","Voyage":"5W40 semi-sintético","Polo":"5W40 semi-sintético","Virtus":"5W30 sintético","T-Cross":"0W20 sintético","Nivus":"0W20 sintético","Fox":"5W40 semi-sintético","Saveiro":"5W40 semi-sintético","Golf":"5W30 sintético","Jetta":"5W30 sintético"},
+  "Fiat": {"Uno":"15W40 mineral","Mobi":"10W40 semi-sintético","Argo":"5W40 semi-sintético","Cronos":"5W40 semi-sintético","Strada":"15W40 mineral","Toro":"5W40 semi-sintético","Palio":"15W40 mineral","Idea":"10W40 semi-sintético","Fiorino":"10W40 semi-sintético","Doblò":"10W40 semi-sintético"},
+  "Ford": {"Ka":"5W30 sintético","EcoSport":"5W30 sintético","Ranger":"15W40 mineral","Fusion":"5W30 sintético","Fiesta":"5W30 sintético","Focus":"5W30 sintético","Edge":"5W30 sintético","EcoSport Storm":"5W30 sintético","Territory":"5W30 sintético","Maverick":"5W30 sintético"},
+  "Renault": {"Kwid":"10W40 semi-sintético","Sandero":"10W40 semi-sintético","Logan":"10W40 semi-sintético","Duster":"10W40 semi-sintético","Captur":"5W40 sintético","Kangoo":"10W40 semi-sintético","Stepway":"10W40 semi-sintético","Master":"15W40 mineral","Fluence":"5W40 sintético","Megane":"5W40 sintético"},
+  "Toyota": {"Corolla":"0W20 sintético","Hilux":"10W40 semi-sintético","Yaris":"0W20 sintético","Etios":"0W20 sintético","SW4":"10W40 semi-sintético","RAV4":"0W20 sintético","Etios Cross":"0W20 sintético","Land Cruiser":"10W40 semi-sintético","Prius":"0W20 sintético","C-HR":"0W20 sintético"},
+  "Honda": {"Civic":"0W20 sintético","City":"0W20 sintético","Fit":"0W20 sintético","HR-V":"0W20 sintético","WR-V":"0W20 sintético","CR-V":"0W20 sintético","Accord":"0W20 sintético","Fit Twist":"0W20 sintético","Insight":"0W20 sintético","Pilot":"0W20 sintético"},
+  "Nissan": {"March":"10W40 semi-sintético","Versa":"10W40 semi-sintético","Kicks":"0W20 sintético","Sentra":"5W30 sintético","Frontier":"15W40 mineral","Note":"10W40 semi-sintético","Livina":"10W40 semi-sintético","Murano":"5W30 sintético","Leaf":"0W20 sintético","GT-R":"5W40 sintético"},
+  "Hyundai": {"HB20":"5W30 sintético","Creta":"0W20 sintético","Tucson":"5W30 sintético","Santa Fe":"5W30 sintético","i30":"5W30 sintético","Azera":"5W30 sintético","Veloster":"5W30 sintético","Kona":"0W20 sintético","Elantra":"5W30 sintético","Palio":"15W40 mineral"},
+  "Suzuki": {"Jimny":"10W40 semi-sintético","Vitara":"5W30 sintético","Swift":"5W30 sintético","S-Cross":"5W30 sintético","Baleno":"5W30 sintético","Ignis":"5W30 sintético","Grand Vitara":"10W40 semi-sintético","Alto":"10W40 semi-sintético","Celerio":"5W30 sintético","SX4":"10W40 semi-sintético"},
+  "Mitsubishi": {"L200":"15W40 mineral","Outlander":"5W30 sintético","Pajero":"15W40 mineral","ASX":"5W30 sintético","Eclipse Cross":"5W30 sintético","Mirage":"5W30 sintético","Lancer":"5W30 sintético","Attrage":"5W30 sintético","Xpander":"5W30 sintético","Montero":"15W40 mineral"}
+};
+
+// --- Diagnósticos ---
+const diagnosticos = {
+  "motor falhando":"Verifique velas de ignição, cabos, filtro de combustível e injetores.",
+  "luz do óleo acesa":"Verifique nível de óleo, pressão do óleo e possíveis vazamentos.",
+  "freio baixo":"Cheque pastilhas, discos, fluido de freio e mangueiras.",
+  "bateria fraca":"Teste bateria, alternador e conexões.",
+  "vazamento de água":"Verifique radiador, mangueiras, bomba d'água e reservatório.",
+  "som estranho ao ligar":"Pode ser motor de partida, correia ou rolamentos.",
+  "balanço ao dirigir":"Cheque amortecedores, suspensão e alinhamento.",
+  "superaquecimento":"Verifique radiador, válvula termostática, líquido de arrefecimento.",
+  "falha na marcha":"Possível problema na transmissão ou embreagem.",
+  "luz do ABS acesa":"Cheque sensores de roda, fusíveis e módulo ABS."
+};
+
+// --- Histórico inicial ---
+let historicoSintomas = [];
+
+// --- Preencher select de montadoras ---
+const montadoraSelect = document.getElementById("montadoraSelect");
+for(let montadora in montadoras){
+  let option = document.createElement("option");
+  option.value = montadora;
+  option.textContent = montadora;
+  montadoraSelect.appendChild(option);
+}
+
+// --- Atualizar modelos ---
+function atualizarModelos(){
+  const modeloSelect = document.getElementById("modeloSelect");
+  modeloSelect.innerHTML = '<option value="">Selecione o modelo</option>';
+  const modelos = montadoras[montadoraSelect.value];
+  if(modelos){
+    modelos.forEach(modelo=>{
+      let option = document.createElement("option");
+      option.value = modelo;
+      option.textContent = modelo;
+      modeloSelect.appendChild(option);
+    });
+  }
+  document.getElementById("oleoRecomendado").textContent="";
+}
+
+// --- Mostrar óleo ao selecionar modelo ---
+document.getElementById("modeloSelect").addEventListener("change",()=>{
+  const montadora = montadoraSelect.value;
+  const modelo = document.getElementById("modeloSelect").value;
+  if(oleos[montadora] && oleos[montadora][modelo]){
+    document.getElementById("oleoRecomendado").textContent="Óleo recomendado: "+oleos[montadora][modelo];
+  } else {
+    document.getElementById("oleoRecomendado").textContent="";
+  }
+});
+// --- Autocomplete sintomas ---
+const sintomaInput = document.getElementById("sintomaInput");
+const listaSugestoesSintoma = document.getElementById("listaSugestoesSintoma");
+
+sintomaInput.addEventListener("input", () => {
+  const valor = sintomaInput.value.toLowerCase();
+  listaSugestoesSintoma.innerHTML = "";
+  if (valor) {
+    const sugestoes = Object.keys(diagnosticos).filter(s => s.includes(valor));
+    sugestoes.forEach(s => {
+      const div = document.createElement("div");
+      div.textContent = s;
+      div.classList.add("sugestao");
+      div.onclick = () => {
+        sintomaInput.value = s;
+        listaSugestoesSintoma.innerHTML = "";
+      };
+      listaSugestoesSintoma.appendChild(div);
+    });
+  }
+});
+
+// --- Consultar sintoma ---
+function consultarSintoma() {
+  const sintoma = sintomaInput.value.toLowerCase();
+  const resultado = diagnosticos[sintoma];
+  const resultadoDiv = document.getElementById("resultadoConsulta");
+  if (resultado) {
+    resultadoDiv.textContent = resultado;
+    adicionarHistorico(sintoma + " → " + resultado);
+  } else {
+    resultadoDiv.textContent = "Sintoma não encontrado.";
+  }
+}
+
+// --- Histórico de sintomas ---
+function adicionarHistorico(texto) {
+  historicoSintomas.unshift(texto);
+  if (historicoSintomas.length > 10) historicoSintomas.pop();
+  atualizarHistorico();
+}
+
+function atualizarHistorico() {
+  const historicoDiv = document.getElementById("historico");
+  historicoDiv.innerHTML = "";
+  historicoSintomas.forEach(item => {
+    const div = document.createElement("div");
+    div.textContent = item;
+    historicoDiv.appendChild(div);
+  });
+}
+
+// --- Calculadora Álcool x Gasolina ---
+function calcularCombustivel() {
+  const alcool = parseFloat(document.getElementById("precoAlcool").value);
+  const gasolina = parseFloat(document.getElementById("precoGasolina").value);
+  const resultadoDiv = document.getElementById("resultadoCombustivel");
+
+  if (!alcool || !gasolina) {
+    resultadoDiv.textContent = "Preencha os dois preços corretamente.";
+    return;
+  }
+
+  const proporcao = alcool / gasolina;
+  if (proporcao <= 0.7) {
+    resultadoDiv.textContent = "Vale mais a pena abastecer com Álcool.";
+  } else {
+    resultadoDiv.textContent = "Vale mais a pena abastecer com Gasolina.";
+  }
+}
+</script>
+</body>
+</html>
